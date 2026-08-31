@@ -9,7 +9,6 @@ import {
 import type { MapTransform } from "../types/journey";
 
 const MAP_CENTER = { x: 600, y: 350 };
-const VIEWBOX_WIDTH = 1040;
 const clampScale = (scale: number) => Math.min(4, Math.max(1, scale));
 
 export function useMapNavigation() {
@@ -54,7 +53,6 @@ export function useMapNavigation() {
   };
 
   const onWheel = (event: WheelEvent<SVGSVGElement>) => {
-    event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1.2 : 1 / 1.2);
   };
 
@@ -98,11 +96,15 @@ export function useMapNavigation() {
         y: MAP_CENTER.y - (MAP_CENTER.y - gesture.current.y) * ratio,
       });
     } else if (transform.scale > 1) {
-      const unitsPerPixel = VIEWBOX_WIDTH / event.currentTarget.getBoundingClientRect().width;
+      const matrix = event.currentTarget.getScreenCTM();
+      if (!matrix) return;
+      const inverse = matrix.inverse();
+      const previousPoint = new DOMPoint(previous.x, previous.y).matrixTransform(inverse);
+      const currentPoint = new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse);
       setTransform((current) => ({
         ...current,
-        x: current.x + (event.clientX - previous.x) * unitsPerPixel,
-        y: current.y + (event.clientY - previous.y) * unitsPerPixel,
+        x: current.x + currentPoint.x - previousPoint.x,
+        y: current.y + currentPoint.y - previousPoint.y,
       }));
     }
   };

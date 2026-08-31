@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { geoAlbersUsa, geoPath } from "d3-geo";
 import { feature, merge } from "topojson-client";
 import states from "us-atlas/states-10m.json";
@@ -18,10 +18,20 @@ type JourneyMapProps = {
 
 export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
   const [hoveredState, setHoveredState] = useState<HoveredState>(null);
+  const [isMobile, setIsMobile] = useState(false);
   const [routeCoordinates, setRouteCoordinates] = useState<
     ReadonlyArray<readonly [number, number]>
   >([]);
+  const mobileFramingApplied = useRef(false);
   const navigation = useMapNavigation();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 720px)");
+    const update = () => setIsMobile(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener("change", update);
+    return () => mediaQuery.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +49,14 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
       });
 
     return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (mobileFramingApplied.current) return;
+    mobileFramingApplied.current = true;
+    if (window.matchMedia("(max-width: 720px)").matches) navigation.zoomBy(1.05);
+    // The initial mobile framing should run only once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const map = useMemo(() => {
@@ -67,7 +85,9 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
       }),
     };
   }, [stops, routeCoordinates]);
-  const routePath = `M ${map.routePositions.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L ")}`;
+  const routePath = map.routePositions.length
+    ? `M ${map.routePositions.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L ")}`
+    : null;
   const { transform } = navigation;
 
   return (
@@ -75,6 +95,7 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
       <svg
         className="mapSvg"
         viewBox="80 55 1040 590"
+        preserveAspectRatio={isMobile ? "xMidYMid slice" : "xMidYMid meet"}
         role="img"
         aria-labelledby="map-title map-description"
         {...navigation.svgHandlers}
@@ -104,14 +125,15 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
             </path>
           ))}
           <path className="nationOutline" d={map.nation} aria-hidden="true" />
-          <path className="routeHalo" d={routePath} aria-hidden="true" />
-          <path className="route" d={routePath} aria-hidden="true" />
+          {routePath && <path className="routeHalo" d={routePath} aria-hidden="true" />}
+          {routePath && <path className="route" d={routePath} aria-hidden="true" />}
           {stops.map((stop, index) => {
             const [anchorX, anchorY] = map.positions[index];
             const [offsetX, offsetY] = stop.markerOffset ?? [0, 0];
             const x = anchorX + offsetX;
             const y = anchorY + offsetY;
             const selected = stop.id === active.id;
+            const markerScale = isMobile ? 1 / Math.sqrt(transform.scale) : 1 / transform.scale;
 
             return (
               <g
@@ -121,7 +143,7 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
                 tabIndex={0}
                 aria-label={`${stop.number}. ${stop.title}`}
                 aria-pressed={selected}
-                transform={`translate(${x} ${y}) scale(${1 / transform.scale})`}
+                transform={`translate(${x} ${y}) scale(${markerScale})`}
                 onClick={() => onSelect(stop.id)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -133,8 +155,8 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
                 {stop.markerOffset && (
                   <line
                     className="stopLeader"
-                    x1={-offsetX * transform.scale}
-                    y1={-offsetY * transform.scale}
+                    x1={-offsetX / markerScale}
+                    y1={-offsetY / markerScale}
                     x2="0"
                     y2="0"
                   />

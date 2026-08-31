@@ -286,6 +286,10 @@ button {
 }
 @media (max-width: 720px) {
   .journey {
+    height: auto;
+    min-height: 100svh;
+    grid-template-rows: auto auto auto;
+    overflow: visible;
     padding: 20px 16px 18px;
   }
   .masthead {
@@ -296,22 +300,24 @@ button {
   }
   .mapStage {
     min-height: 0;
-    display: block;
-    padding-top: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding-top: 16px;
   }
   .mapSvg {
     width: 100%;
-    max-height: calc(100% - 40px);
+    height: clamp(360px, 48svh, 440px);
+    max-height: none;
     margin-left: 0;
   }
   .mapControls {
-    left: 0;
-    bottom: 182px;
+    position: static;
+    align-self: flex-start;
   }
   .storyCard {
-    left: 0;
-    right: 0;
-    bottom: 12px;
+    position: static;
     width: auto;
     padding: 16px 18px;
     border: 1px solid var(--ink);

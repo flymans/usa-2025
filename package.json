@@ -8,7 +8,9 @@
     "deploy": "bash scripts/deploy.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "start": "next start"
+    "start": "next start",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui"
   },
   "dependencies": {
     "d3-geo": "^3.1.1",
@@ -19,6 +21,7 @@
     "us-atlas": "^3.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@types/d3-geo": "^3.1.0",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
