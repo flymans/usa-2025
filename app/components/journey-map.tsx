@@ -143,7 +143,7 @@ export function JourneyMap({ stops, active, onSelect }: JourneyMapProps) {
                 tabIndex={0}
                 aria-label={`${stop.number}. ${stop.title}`}
                 aria-pressed={selected}
-                transform={`translate(${x} ${y}) scale(${markerScale})`}
+                transform={`translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${markerScale})`}
                 onClick={() => onSelect(stop.id)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
