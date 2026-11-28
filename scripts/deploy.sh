@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly DEPLOY_HOST="myserver"
+readonly DEPLOY_HOST="${DEPLOY_HOST:-myserver}"
 readonly DEPLOY_ROOT="/var/www/flymanmd.ru/html/usa"
 readonly BACKUP_ROOT="/var/www/flymanmd.ru/backups"
 
 cd "$(dirname "$0")/.."
 
-npm run build
+if [[ "${DEPLOY_SKIP_BUILD:-false}" != "true" ]]; then
+  npm run build
+fi
 test -f out/index.html
 
 ssh "$DEPLOY_HOST" "set -eu
